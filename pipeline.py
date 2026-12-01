@@ -11,6 +11,7 @@ them. Calculations never run on facts that still need review.
 from dataclasses import dataclass
 from typing import Callable, Optional, Tuple
 
+import activity_log
 import claude_client
 from email_extraction import DelayFacts, extract_delay_facts
 from explanation import Explanation, explain_recovery
@@ -41,6 +42,10 @@ def explain_from_facts(
     ask: Callable[..., str] = claude_client.ask_claude,
 ) -> PipelineResult:
     """Calculate and explain from facts, e.g. after a person corrected them."""
+    return _logged(_run(facts, build_analysis, ask))
+
+
+def _run(facts, build_analysis, ask) -> PipelineResult:
     if facts.needs_review:
         return PipelineResult(facts, None, None, True, facts.issues)
 
@@ -55,3 +60,16 @@ def explain_from_facts(
     return PipelineResult(
         facts, analysis, explanation, explanation.needs_review, explanation.issues
     )
+
+
+def _logged(result: PipelineResult) -> PipelineResult:
+    """Record how the run ended (and why, if it needs review), then pass it on."""
+    explanation = result.explanation
+    activity_log.log_event(
+        "pipeline_result",
+        po_number=result.facts.po_number,
+        needs_review=result.needs_review,
+        issues=list(result.issues),
+        recommended_supplier=explanation.recommended_supplier if explanation else None,
+    )
+    return result

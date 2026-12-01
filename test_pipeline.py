@@ -9,13 +9,26 @@ Run from the project folder:
 """
 
 import json
+import tempfile
 import unittest
 from datetime import date
 from decimal import Decimal
+from pathlib import Path
 from types import SimpleNamespace as NS
+from unittest import mock
 
+import activity_log
 from email_extraction import DelayFacts
 from pipeline import explain_from_facts, handle_delay_email
+
+
+def setUpModule():
+    # Keep test runs out of the real activity log.
+    folder = tempfile.TemporaryDirectory()
+    unittest.addModuleCleanup(folder.cleanup)
+    patch = mock.patch.object(activity_log, "LOG_PATH", Path(folder.name) / "activity.jsonl")
+    patch.start()
+    unittest.addModuleCleanup(patch.stop)
 
 GOOD_FACTS = {
     "supplier": "Maple Industrial Parts",

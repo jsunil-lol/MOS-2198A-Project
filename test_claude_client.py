@@ -9,11 +9,14 @@ Run from the project folder:
 """
 
 import os
+import tempfile
 import unittest
 from decimal import Decimal
+from pathlib import Path
 from types import SimpleNamespace as NS
 from unittest import mock
 
+import activity_log
 import claude_client
 
 
@@ -41,6 +44,11 @@ class ClientCase(unittest.TestCase):
     """Gives every test a key, a known model and an empty usage log."""
 
     def setUp(self):
+        folder = tempfile.TemporaryDirectory()  # keep test runs out of the real log
+        self.addCleanup(folder.cleanup)
+        log = mock.patch.object(activity_log, "LOG_PATH", Path(folder.name) / "activity.jsonl")
+        log.start()
+        self.addCleanup(log.stop)
         env = mock.patch.dict(os.environ, {"ANTHROPIC_API_KEY": "test-key"})
         env.start()
         self.addCleanup(env.stop)

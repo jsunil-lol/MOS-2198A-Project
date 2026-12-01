@@ -15,6 +15,8 @@ from typing import List, Optional
 import anthropic
 from dotenv import load_dotenv
 
+import activity_log
+
 load_dotenv()
 
 # Haiku is the cheapest Claude model and is enough for reading one email.
@@ -101,16 +103,34 @@ def ask_claude(prompt: str, system: str = "", max_tokens: int = 4000) -> str:
     if system:
         kwargs["system"] = system
 
-    response = client.messages.create(**kwargs)
+    try:
+        response = client.messages.create(**kwargs)
+    except Exception as error:
+        activity_log.log_event(
+            "claude_error", model=MODEL, error_type=type(error).__name__, error=str(error)
+        )
+        raise
 
     usage = getattr(response, "usage", None)
     if usage is not None:
         _usage_log.append((MODEL, usage.input_tokens, usage.output_tokens))
 
     if response.stop_reason == "refusal":
-        return "Claude declined this request."
+        reply = "Claude declined this request."
+    else:
+        reply = "".join(block.text for block in response.content if block.type == "text")
 
-    return "".join(block.text for block in response.content if block.type == "text")
+    activity_log.log_event(
+        "claude_call",
+        model=MODEL,
+        system=system,
+        prompt=prompt,
+        reply=reply,
+        stop_reason=response.stop_reason,
+        input_tokens=getattr(usage, "input_tokens", None),
+        output_tokens=getattr(usage, "output_tokens", None),
+    )
+    return reply
 
 
 def test_connection() -> str:
