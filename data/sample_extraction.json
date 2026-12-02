@@ -1,0 +1,4 @@
+{
+  "note": "Claude's reply to data/sample_delay_email.txt, recorded on 2026-12-02 so the demo can run without an API key. The app checks it with the same rules as a live reply.",
+  "reply": {"po_number": "PO-2841", "part_number": "BRG-6204", "quantity": 100, "revised_arrival_on": "2026-11-23"}
+}
