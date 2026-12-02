@@ -14,7 +14,7 @@ pip install --quiet -r requirements.txt
 
 if [ ! -f ".env" ]; then
   cp .env.example .env
-  echo "Created .env — add your ANTHROPIC_API_KEY to it."
+  echo "Created .env. An API key is optional: the sample scenario runs without one."
 fi
 
 streamlit run app.py
