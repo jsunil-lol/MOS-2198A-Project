@@ -13,6 +13,7 @@ plain-English message that the screen can show as-is.
 import json
 from dataclasses import dataclass
 from datetime import date
+from pathlib import Path
 from typing import Callable, Optional, Tuple
 
 import anthropic
@@ -98,6 +99,21 @@ def extract_supplier_delay(
             "Try again or enter the details by hand."
         )
     return _validate(data)
+
+
+def load_saved_extraction(path) -> DelayExtraction:
+    """Load a recorded Claude reply (for demos without an API key).
+
+    The reply is checked with exactly the same rules as a live one.
+    """
+    try:
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError) as e:
+        raise ExtractionError("The saved sample result couldn't be read.") from e
+    reply = data.get("reply") if isinstance(data, dict) else None
+    if not isinstance(reply, dict):
+        raise ExtractionError("The saved sample result is missing its reply.")
+    return _validate(reply)
 
 
 def _parse_json(reply: str) -> Optional[dict]:

@@ -16,7 +16,12 @@ import anthropic
 import httpx
 
 import claude_client
-from supplier_delay import SYSTEM_PROMPT, ExtractionError, extract_supplier_delay
+from supplier_delay import (
+    SYSTEM_PROMPT,
+    ExtractionError,
+    extract_supplier_delay,
+    load_saved_extraction,
+)
 
 SAMPLE_EMAIL = (Path(__file__).parent / "data" / "sample_delay_email.txt").read_text()
 
@@ -129,6 +134,18 @@ class Failures(unittest.TestCase):
             with self.subTest(error=type(error).__name__):
                 with self.assertRaisesRegex(ExtractionError, message):
                     extract_supplier_delay("email", ask=fake_claude(error))
+
+
+class SavedSampleResult(unittest.TestCase):
+    def test_saved_reply_matches_expected_and_is_validated(self):
+        saved = Path(__file__).parent / "data" / "sample_extraction.json"
+        result = load_saved_extraction(saved)
+        self.assertEqual(as_dict(result), EXPECTED)
+        self.assertTrue(result.complete)
+
+    def test_unreadable_saved_file_raises_a_clear_error(self):
+        with self.assertRaisesRegex(ExtractionError, "couldn't be read"):
+            load_saved_extraction(Path(__file__).parent / "data" / "no_such_file.json")
 
 
 @unittest.skipUnless(claude_client.has_api_key(), "no ANTHROPIC_API_KEY in .env")
