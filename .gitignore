@@ -27,3 +27,6 @@ Thumbs.db
 
 # Activity log: holds email text, never commit
 logs/
+
+# Presentation files are shared separately, not part of the prototype
+presentation/
